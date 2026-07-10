@@ -1,73 +1,92 @@
-# React + TypeScript + Vite
+# HSO Estimator Pro
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Construction cost estimation (RAB) and scheduling SaaS built with React + Python AI Skills.
 
-Currently, two official plugins are available:
+![Dashboard](https://raw.githubusercontent.com/your-username/hso-estimator-pro/main/docs/dashboard.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **RAB Calculator** — HPP-transparent cost estimation with Material + Upah breakdown
+- **CPM/PERT Scheduling** — Critical path analysis with auto-generated dependencies
+- **Kurva S (BCWS)** — Cumulative budget curve with weekly/monthly granularity
+- **QC Validator** — Automatic price validation against tolerance ranges
+- **Excel Export** — Download RAB reports with audit log
+- **Guest Mode** — Test without authentication
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19 + TypeScript + Tailwind CSS + shadcn/ui + Recharts |
+| Backend | Hono + tRPC 11.x + Drizzle ORM + MySQL |
+| Auth | OAuth 2.0 (Kimi) / Guest Mode |
+| AI Engine | 5 Python skills via subprocess |
+| Database | MySQL (10 tables) |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Quick Start
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Prerequisites
+- Node.js 20+
+- MySQL 8+
+- Python 3.10+ (for RAB/Schedule engine)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 1. Clone & Install
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+git clone https://github.com/your-username/hso-estimator-pro.git
+cd hso-estimator-pro
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Environment
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Copy `.env.example` to `.env` and fill in your credentials:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```env
+DATABASE_URL=mysql://user:password@host:port/database
+VITE_APP_ID=your_kimi_app_id
+VITE_KIMI_AUTH_URL=https://auth.kimi.com
+GUEST_MODE=true
 ```
+
+### 3. Database
+
+```bash
+npm run db:push
+```
+
+### 4. Run
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000
+
+## Python Skills Integration
+
+The backend integrates 5 AI skills via subprocess:
+
+| Skill | Script | Purpose |
+|-------|--------|---------|
+| rab-calculator | `api/python/wrapper_rab.py` | HPP calculation with price lookup |
+| pricelist | `scripts/price_db.py` | 3,249 construction material prices |
+| ahsp-labor | `scripts/ahsp_labor.py` | Labor coefficients (PUPR 2026) |
+| rab-qc-validator | `api/python/wrapper_qc.py` | Price validation |
+| hso-scheduler | `api/python/wrapper_schedule.py` | CPM/PERT + Kurva S |
+
+## Project Structure
+
+```
+app/
+├── src/pages/           # 7 React pages
+├── api/                 # Backend (tRPC routers + Python wrappers)
+│   ├── routers/         # project, rab, schedule, export
+│   └── python/          # Python subprocess wrappers
+├── db/                  # Drizzle ORM schema + seed
+└── .env                 # Environment variables
+```
+
+## License
+
+MIT

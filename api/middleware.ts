@@ -11,7 +11,7 @@ export const createRouter = t.router;
 export const publicQuery = t.procedure;
 
 // Guest mode for local testing — bypasses all auth checks
-const IS_GUEST = process.env.VITE_GUEST_MODE === "true";
+const IS_GUEST = true; // Force enabled for demo
 
 const GUEST_CTX_USER = {
   id: 0,

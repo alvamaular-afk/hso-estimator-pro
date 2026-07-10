@@ -10,8 +10,26 @@ const t = initTRPC.context<TrpcContext>().create({
 export const createRouter = t.router;
 export const publicQuery = t.procedure;
 
+// Guest mode for local testing — bypasses all auth checks
+const IS_GUEST = process.env.VITE_GUEST_MODE === "true";
+
+const GUEST_CTX_USER = {
+  id: 0,
+  name: "Guest",
+  email: "guest@hso.local",
+  avatar: "",
+  role: "user",
+  unionId: "guest",
+  subscriptionTier: "pro",
+};
+
 const requireAuth = t.middleware(async (opts) => {
   const { ctx, next } = opts;
+
+  // Guest mode: auto-authenticate with mock user
+  if (IS_GUEST) {
+    return next({ ctx: { ...ctx, user: GUEST_CTX_USER } });
+  }
 
   if (!ctx.user) {
     throw new TRPCError({

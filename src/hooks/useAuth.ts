@@ -1,58 +1,75 @@
+import { useCallback } from "react";
 import { trpc } from "@/providers/trpc";
-import { useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { LOGIN_PATH } from "@/const";
 
-type UseAuthOptions = {
-  redirectOnUnauthenticated?: boolean;
-  redirectPath?: string;
+export type User = {
+  name: string;
+  avatar: string;
+  email?: string;
+  token: string;
+  role: string;
+  id: number;
+  unionId?: string;
+  subscriptionTier: string;
+  permissions: string[];
 };
 
-export function useAuth(options?: UseAuthOptions) {
-  const { redirectOnUnauthenticated = false, redirectPath = LOGIN_PATH } =
-    options ?? {};
+export const GUEST_USER: User = {
+  name: "Guest",
+  avatar: "",
+  email: "guest@hso.local",
+  token: "guest-token",
+  role: "user",
+  id: 0,
+  unionId: "guest",
+  subscriptionTier: "pro",
+  permissions: ["read", "write"],
+};
 
-  const navigate = useNavigate();
+const IS_GUEST = import.meta.env.VITE_GUEST_MODE === "true";
 
+export function useAuth() {
   const utils = trpc.useUtils();
+  const navigate = useNavigate();
 
   const {
     data: user,
     isLoading,
-    error,
-    refetch,
   } = trpc.auth.me.useQuery(undefined, {
-    staleTime: 1000 * 60 * 5,
+    enabled: !IS_GUEST,
     retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
   const logoutMutation = trpc.auth.logout.useMutation({
-    onSuccess: async () => {
-      await utils.invalidate();
-      navigate(redirectPath);
+    onSuccess: () => {
+      utils.invalidate();
+      navigate("/login");
     },
   });
 
-  const logout = useCallback(() => logoutMutation.mutate(), [logoutMutation]);
+  const logout = useCallback(() => {
+    logoutMutation.mutate();
+  }, [logoutMutation]);
 
-  useEffect(() => {
-    if (redirectOnUnauthenticated && !isLoading && !user) {
-      const currentPath = window.location.pathname;
-      if (currentPath !== redirectPath) {
-        navigate(redirectPath);
-      }
-    }
-  }, [redirectOnUnauthenticated, isLoading, user, navigate, redirectPath]);
+  // Guest mode: bypass auth, return mock user
+  if (IS_GUEST) {
+    return {
+      user: GUEST_USER,
+      isLoading: false,
+      isLogin: true,
+      logout: () => {
+        // In guest mode, logout just reloads the page
+        window.location.reload();
+      },
+    };
+  }
 
-  return useMemo(
-    () => ({
-      user: user ?? null,
-      isAuthenticated: !!user,
-      isLoading: isLoading || logoutMutation.isPending,
-      error,
-      logout,
-      refresh: refetch,
-    }),
-    [user, isLoading, logoutMutation.isPending, error, logout, refetch],
-  );
+  return {
+    user: (user ?? undefined) as User | undefined,
+    isLoading,
+    isLogin: !!user,
+    logout,
+  };
 }

@@ -21,7 +21,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { ArrowLeft, Calculator, CheckCircle, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Calculator, CheckCircle, AlertTriangle, Download } from "lucide-react";
 
 export default function RabDetail() {
   const { id } = useParams<{ id: string }>();
@@ -36,6 +36,27 @@ export default function RabDetail() {
   const qcMutation = trpc.rab.qc.useMutation({
     onSuccess: () => {
       window.location.reload();
+    },
+  });
+
+  const exportMutation = trpc.export.rabExcel.useMutation({
+    onSuccess: (data) => {
+      // Download base64 file
+      const byteCharacters = atob(data.data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: data.mimeType });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = data.filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
     },
   });
 
@@ -92,6 +113,21 @@ export default function RabDetail() {
               </p>
             </div>
             <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => exportMutation.mutate({ versionId })}
+                disabled={exportMutation.isPending}
+              >
+                {exportMutation.isPending ? (
+                  "Exporting..."
+                ) : (
+                  <>
+                    <Download className="mr-2 h-4 w-4" />
+                    Export Excel
+                  </>
+                )}
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
